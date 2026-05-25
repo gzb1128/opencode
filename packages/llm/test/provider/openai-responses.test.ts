@@ -1092,7 +1092,7 @@ describe("OpenAI Responses route", () => {
         }),
       )
 
-      expect(prepared.body.input).toEqual([
+      expect(prepared.body.input as unknown).toEqual([
         { role: "user", content: [{ type: "input_text", text: "Search the docs." }] },
         {
           type: "web_search_call",

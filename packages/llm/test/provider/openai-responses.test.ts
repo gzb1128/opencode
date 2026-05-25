@@ -1053,6 +1053,58 @@ describe("OpenAI Responses route", () => {
     }),
   )
 
+  it.effect("replays provider-executed hosted tool results in assistant history", () =>
+    Effect.gen(function* () {
+      const prepared = yield* LLMClient.prepare<OpenAIResponses.OpenAIResponsesBody>(
+        LLM.request({
+          id: "req_hosted_tool_history",
+          model,
+          providerOptions: { openai: { store: false } },
+          messages: [
+            Message.user("Search the docs."),
+            Message.assistant([
+              ToolCallPart.make({
+                id: "ws_1",
+                name: "web_search",
+                input: { type: "search", query: "effect 4" },
+                providerExecuted: true,
+                providerMetadata: { openai: { itemId: "ws_1" } },
+              }),
+              {
+                type: "tool-result",
+                id: "ws_1",
+                name: "web_search",
+                result: {
+                  type: "json",
+                  value: {
+                    type: "web_search_call",
+                    id: "ws_1",
+                    status: "completed",
+                    action: { type: "search", query: "effect 4" },
+                  },
+                },
+                providerExecuted: true,
+                providerMetadata: { openai: { itemId: "ws_1" } },
+              },
+            ]),
+            Message.user("Continue."),
+          ],
+        }),
+      )
+
+      expect(prepared.body.input).toEqual([
+        { role: "user", content: [{ type: "input_text", text: "Search the docs." }] },
+        {
+          type: "web_search_call",
+          id: "ws_1",
+          status: "completed",
+          action: { type: "search", query: "effect 4" },
+        },
+        { role: "user", content: [{ type: "input_text", text: "Continue." }] },
+      ])
+    }),
+  )
+
   it.effect("decodes code_interpreter_call as provider-executed events with code input", () =>
     Effect.gen(function* () {
       const item = {
